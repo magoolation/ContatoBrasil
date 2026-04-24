@@ -33,6 +33,9 @@ Thumbs.db
 *.env.*
 appsettings.Development.json.user
 
+# Claude Code workspace settings (local por máquina)
+.claude/
+
 # Node (caso algum projeto use)
 node_modules/
 dist/
