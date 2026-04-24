@@ -1,27 +1,44 @@
+using System.Collections.Concurrent;
+using ContatoBrasil.Api.Agents;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Agents.AI;
 
 namespace ContatoBrasil.Api.Endpoints;
 
 public static class ChatEndpoints
 {
+    // Uma AgentSession por conversationId mantém o histórico em memória do
+    // processo. Persistência (Postgres) entra numa branch posterior.
+    private static readonly ConcurrentDictionary<string, AgentSession> Sessions = new();
+
     public static IEndpointRouteBuilder MapChatEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/", () => Results.Ok(new
         {
             service = "ContatoBrasil.Api",
-            branch = "main",
-            note = "Sem IA nesta branch. Confira 01-tools, 02-handoff, 03-human-in-loop, 04-mcp."
+            branch = "01-tools",
+            agents = new[] { BillingAgent.Name }
         }));
 
-        // Echo placeholder — substituído em 01-tools por um BillingAgent real.
-        app.MapPost("/chat/{conversationId}", async (string conversationId, ChatRequest req) =>
+        app.MapPost("/chat/{conversationId}", async (
+            string conversationId,
+            [FromBody] ChatRequest req,
+            [FromKeyedServices(BillingAgent.Name)] AIAgent billing,
+            CancellationToken ct) =>
         {
-            await Task.CompletedTask;
+            var session = Sessions.TryGetValue(conversationId, out var existing)
+                ? existing
+                : Sessions.GetOrAdd(conversationId, _ => billing.CreateSessionAsync(ct).AsTask().GetAwaiter().GetResult());
+
+            var response = await billing.RunAsync(req.Message, session, cancellationToken: ct);
+
             return Results.Ok(new ChatReply(
                 ConversationId: conversationId,
-                Reply: $"(main sem IA) Você disse: {req.Message}"));
+                Reply: response.Text,
+                Agent: BillingAgent.Name));
         });
 
         return app;
@@ -29,4 +46,4 @@ public static class ChatEndpoints
 }
 
 public sealed record ChatRequest(string Message);
-public sealed record ChatReply(string ConversationId, string Reply);
+public sealed record ChatReply(string ConversationId, string Reply, string Agent);

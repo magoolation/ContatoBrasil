@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ContatoBrasil.Fakes\ContatoBrasil.Fakes.csproj" />
+    <ProjectReference Include="..\..\src\ContatoBrasil.Api\ContatoBrasil.Api.csproj" />
   </ItemGroup>
 
 </Project>

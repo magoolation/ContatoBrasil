@@ -1,23 +1,31 @@
-# main — baseline sem IA
+# 01-tools — BillingAgent com 2 tools
 
-Branch base da série. Entrega a estrutura completa para que todas as demais
-branches foquem só no comportamento do Agent Framework.
+Delta sobre `main`: a Api passa a hospedar um `ChatClientAgent` de verdade,
+o **BillingAgent**, construído via `chatClient.CreateAIAgent(instructions, name, description, tools)`
+do pacote `Microsoft.Agents.AI.OpenAI`. Duas tools descobertas por reflection
+(`AIFunctionFactory.Create`) dão acesso ao CRM fake: `ConsultarFatura` e `EmitirSegundaVia`.
+O WebChat continua batendo no mesmo `POST /chat/{id}` — agora a resposta vem do LLM
+com tool-calling real.
 
-**O que está aqui:**
-- Solução com 7 projetos (+ 1 de testes) e _Directory.Packages.props_
-- Aspire 13.2 orquestrando Postgres, Redis, Api, WebChat e Atendente
-- CRM/OSS em memória (`ContatoBrasil.Fakes`) com 50 clientes seeded
-- WebChat do cliente (Blazor Server) que bate em `POST /chat/{id}` — retorna echo
-- Console do atendente (Blazor Server) com página vazia (se enche em `03-human-in-loop`)
-- `ContatoBrasil.Mcp` presente como placeholder (passa a ser server MCP em `04-mcp`)
-- Testes xUnit cobrindo os fakes
+**Arquivos novos:**
+- `src/ContatoBrasil.Api/Agents/BillingAgent.cs`
+- `src/ContatoBrasil.Api/Agents/BillingPrompts.cs`
+- `src/ContatoBrasil.Api/Tools/BillingTools.cs`
+- `src/ContatoBrasil.Api/Infrastructure/ChatClientFactory.cs`
 
-**O que NÃO está aqui ainda:**
-- Nenhum agente. Nenhuma chamada ao GitHub Models / Foundry.
-- Sem Triador, sem handoff, sem aprovações, sem MCP.
+**Alterados:**
+- `src/ContatoBrasil.Api/ContatoBrasil.Api.csproj` — `Microsoft.Agents.AI*`, `Microsoft.Extensions.AI*`, `OpenAI`
+- `src/ContatoBrasil.Api/Program.cs` — DI de `IChatClient` + `BillingTools` + keyed `AIAgent`
+- `src/ContatoBrasil.Api/Endpoints/ChatEndpoints.cs` — `AgentThread` por conversa, `billing.RunAsync`
+
+**Comportamento esperado:**
+- Prompt: _"quanto é minha fatura? meu CPF é 10000000000"_
+- O agente chama `ConsultarFatura(cpf: "10000000000")`, o fake devolve valor/vencimento e o agente responde em português.
 
 **Como rodar:**
 ```bash
-dotnet user-secrets --project src/ContatoBrasil.AppHost set "Parameters:github-token" "<seu-PAT>"
-dotnet run --project src/ContatoBrasil.AppHost
+dotnet user-secrets --project src/ContatoBrasil.AppHost set "Parameters:github-token" "<PAT-com-models>"
+aspire start --apphost src/ContatoBrasil.AppHost/ContatoBrasil.AppHost.csproj
+aspire wait webchat
+# Abra o WebChat pela URL impressa por `aspire describe webchat`
 ```

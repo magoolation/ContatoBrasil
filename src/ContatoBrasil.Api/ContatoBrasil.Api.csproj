@@ -14,6 +14,13 @@
     <PackageReference Include="Aspire.Npgsql" />
     <PackageReference Include="Aspire.StackExchange.Redis" />
     <PackageReference Include="StackExchange.Redis" />
+
+    <!-- Agent Framework 1.x + Microsoft.Extensions.AI + OpenAI SDK (GitHub Models). -->
+    <PackageReference Include="Microsoft.Agents.AI" />
+    <PackageReference Include="Microsoft.Agents.AI.OpenAI" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <PackageReference Include="OpenAI" />
   </ItemGroup>
 
 </Project>
