@@ -1,5 +1,6 @@
 using ContatoBrasil.Api.Agents;
 using ContatoBrasil.Api.Endpoints;
+using ContatoBrasil.Api.Humans;
 using ContatoBrasil.Api.Infrastructure;
 using ContatoBrasil.Api.Tools;
 using ContatoBrasil.Api.Workflows;
@@ -16,7 +17,7 @@ builder.AddServiceDefaults();
 builder.AddNpgsqlDataSource("conversas");
 builder.AddRedisClient("redis");
 
-// CRM/OSS em memória — viram tools externas do MCP Server na branch 04.
+// CRM/OSS em memória — viram tools externas do MCP Server em 04-mcp.
 builder.Services.AddSingleton<InMemoryCrm>();
 builder.Services.AddSingleton<InMemoryOss>();
 
@@ -29,7 +30,7 @@ builder.Services.AddSingleton<BillingTools>();
 builder.Services.AddSingleton<TecnicoTools>();
 builder.Services.AddSingleton<FidelizacaoTools>();
 
-// Agentes (keyed por nome — o triador precisa resolver os especialistas).
+// Agentes.
 builder.Services.AddKeyedSingleton<AIAgent>(TriadorAgent.Name, (sp, _) =>
     TriadorAgent.Create(sp.GetRequiredService<IChatClient>()));
 builder.Services.AddKeyedSingleton<AIAgent>(BillingAgent.Name, (sp, _) =>
@@ -46,12 +47,22 @@ builder.Services.AddSingleton<Workflow>(sp => AtendimentoWorkflow.Build(
     tecnico:     sp.GetRequiredKeyedService<AIAgent>(TecnicoAgent.Name),
     fidelizacao: sp.GetRequiredKeyedService<AIAgent>(FidelizacaoAgent.Name)));
 
-builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+// Fila de aprovações humanas + hub SignalR do console do atendente.
+builder.Services.AddSingleton<IApprovalQueue, InMemoryApprovalQueue>();
+builder.Services.AddSignalR();
+
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .SetIsOriginAllowed(_ => true)
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials()));
 
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
 app.UseCors();
 app.MapChatEndpoints();
+app.MapApprovalEndpoints();
+app.MapHub<ApprovalHub>("/hub/approvals");
 
 await app.RunAsync();

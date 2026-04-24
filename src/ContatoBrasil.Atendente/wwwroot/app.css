@@ -52,3 +52,8 @@ header .brand {
 .card .actions { display: flex; gap: 8px; margin-top: 8px; }
 .card button.approve { background: #37c978; color: #08150e; font-weight: 700; border: 0; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
 .card button.deny { background: #eb5656; color: #fff; font-weight: 700; border: 0; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+.card button:disabled { opacity: .5; cursor: not-allowed; }
+
+.status { margin: 10px 0 18px; color: #9aa4c8; font-size: 13px; }
+.status strong.ok { color: #37c978; }
+.status strong.warn { color: #ff9f43; }

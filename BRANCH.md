@@ -1,30 +1,31 @@
-# 02-handoff — Triador + 3 especialistas
+# 03-human-in-loop — Aprovação humana para ações sensíveis
 
-Delta sobre `01-tools`: o endpoint `POST /chat/{id}` passa a rodar um
-**workflow de handoff** do Agent Framework (pacote `Microsoft.Agents.AI.Workflows`).
-O **triador** recebe a pergunta do cliente e pode fazer hand-off para um de três
-especialistas: **billing** (já existia), **tecnico** (diagnóstico + agendamento),
-**fidelizacao** (simulação de retenção, desconto, cancelamento). Qualquer
-especialista pode devolver para o triador.
+Delta sobre `02-handoff`: **AplicarDesconto** e **CancelarContrato** agora são
+envolvidas em `ApprovalRequiredAIFunction`. Quando o FidelizacaoAgent tenta
+executá-las, o Agent Framework pausa o workflow e emite um
+`RequestInfoEvent` cujo payload é `ToolApprovalRequestContent`. A Api
+enfileira na `ApprovalQueue`, notifica o console do atendente via SignalR
+e aguarda a decisão. O workflow só volta a andar após
+`run.SendResponseAsync(info.Request.CreateResponse(tac.CreateResponse(approved: …)))`.
 
-**Arquivos novos:**
-- `src/ContatoBrasil.Api/Agents/TriadorAgent.cs` + `TriadorPrompts.cs`
-- `src/ContatoBrasil.Api/Agents/TecnicoAgent.cs` + `TecnicoPrompts.cs`
-- `src/ContatoBrasil.Api/Agents/FidelizacaoAgent.cs` + `FidelizacaoPrompts.cs`
-- `src/ContatoBrasil.Api/Tools/TecnicoTools.cs`
-- `src/ContatoBrasil.Api/Tools/FidelizacaoTools.cs`
-- `src/ContatoBrasil.Api/Workflows/AtendimentoWorkflow.cs`
+**Arquivos novos (Api):**
+- `Humans/ApprovalModels.cs` — `ApprovalRequest`, `ApprovalDecision`
+- `Humans/ApprovalQueue.cs` — `IApprovalQueue`, `InMemoryApprovalQueue`, `ApprovalHub` (SignalR)
+- `Endpoints/ApprovalEndpoints.cs` — `GET /approvals`, `POST /approvals/{id}/decide`
+
+**Arquivos novos (Atendente):**
+- `Components/Pages/Aprovacoes.razor` — cards de pendentes em tempo real
 
 **Alterados:**
-- `src/ContatoBrasil.Api/ContatoBrasil.Api.csproj` — adiciona `Microsoft.Agents.AI.Workflows`
-- `src/ContatoBrasil.Api/Program.cs` — registra triador + 3 especialistas + `Workflow`
-- `src/ContatoBrasil.Api/Endpoints/ChatEndpoints.cs` — `InProcessExecution.RunStreamingAsync` + loop de `WorkflowEvent` (AgentResponseUpdateEvent / WorkflowOutputEvent)
+- `Agents/FidelizacaoAgent.cs` — aplicar e cancelar agora envolvidos em `ApprovalRequiredAIFunction`
+- `Agents/FidelizacaoPrompts.cs` — avisa cliente que pode haver pausa para aprovação
+- `Endpoints/ChatEndpoints.cs` — case `RequestInfoEvent` + `TryGetDataAs<ToolApprovalRequestContent>` + loop de aprovação
+- `Program.cs` — `AddSignalR`, registro da queue, `MapHub<ApprovalHub>`, CORS com credentials
+- `ContatoBrasil.Atendente.csproj` — adiciona `Microsoft.AspNetCore.SignalR.Client`
 
-**Tools usadas no handoff workflow** (injetadas automaticamente pelo builder):
-- `handoff_to_billing`, `handoff_to_tecnico`, `handoff_to_fidelizacao`
-- `handoff_to_triador` (para reversão)
-
-**Como demonstrar:**
-1. `aspire start --apphost src/ContatoBrasil.AppHost/ContatoBrasil.AppHost.csproj`
-2. No WebChat, pergunte: _"Oi, quero cancelar meu plano"_ → Triador encaminha para Fidelização.
-3. Em seguida: _"e a fatura deste mês está quanto?"_ → Fidelização devolve pro Triador que encaminha pro Billing.
+**Fluxo de demo:**
+1. Cliente: _"Quero cancelar, CPF 10000000000"_.
+2. Triador → Fidelização, que simula retenção e (se o cliente insistir) tenta `CancelarContrato`.
+3. Workflow para, aparece um card no console do Atendente.
+4. Atendente aprova → workflow destrava → cliente recebe o protocolo de cancelamento.
+5. Se atendente nega (ou timeout de 2 min), o agente recebe `approved: false` e propõe outro caminho.

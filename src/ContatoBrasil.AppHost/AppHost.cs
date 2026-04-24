@@ -38,6 +38,9 @@ builder.AddProject<Projects.ContatoBrasil_WebChat>("webchat")
 // -------- Blazor do atendente (console de aprovações) --------
 builder.AddProject<Projects.ContatoBrasil_Atendente>("atendente")
     .WithReference(api).WaitFor(api)
+    // URL direta da api para o SignalR connection (service discovery não
+    // funciona para WebSocket aqui).
+    .WithEnvironment("API_URL", api.GetEndpoint("http"))
     .WithExternalHttpEndpoints();
 
 await builder.Build().RunAsync();

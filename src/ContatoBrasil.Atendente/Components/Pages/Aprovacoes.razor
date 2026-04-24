@@ -1,12 +1,124 @@
 @page "/"
 @rendermode InteractiveServer
+@using Microsoft.AspNetCore.SignalR.Client
+@using System.Net.Http.Json
+@inject IHttpClientFactory HttpFactory
+@inject IConfiguration Config
+@inject ILogger<Aprovacoes> Logger
+@implements IAsyncDisposable
 
 <PageTitle>Aprovações · Atendente</PageTitle>
 
 <h1>Fila de aprovações</h1>
 
-<p class="empty">
-    Nenhuma solicitação pendente. Esta tela vira viva na branch <code>03-human-in-loop</code>,
-    onde cada <code>ApprovalRequiredAIFunction</code> disparada pelo Fidelização
-    aparece aqui via SignalR com botões Aprovar / Negar.
+<p class="status">
+    Conexão: <strong class="@StatusClass">@StatusText</strong>
+    &middot; pendentes: <strong>@_pendentes.Count</strong>
 </p>
+
+@if (_pendentes.Count == 0)
+{
+    <p class="empty">
+        Nenhuma solicitação pendente no momento. Quando o FidelizacaoAgent
+        tentar aplicar um desconto ou cancelar um contrato, um card aparece aqui.
+    </p>
+}
+else
+{
+    @foreach (var p in _pendentes)
+    {
+        <div class="card" @key="p.RequestId">
+            <h3>@p.ToolName</h3>
+            <div>agente: <strong>@p.Agent</strong> · conversa: <code>@p.ConversationId</code></div>
+            <div class="args">@p.ArgumentsJson</div>
+            <div class="actions">
+                <button class="approve" @onclick="() => Decidir(p.RequestId, true)" disabled="@_working">Aprovar</button>
+                <button class="deny" @onclick="() => Decidir(p.RequestId, false)" disabled="@_working">Negar</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private readonly List<ApprovalRequestDto> _pendentes = new();
+    private HubConnection? _hub;
+    private HttpClient _http = default!;
+    private bool _working;
+    private string StatusText => _hub?.State.ToString() ?? "...";
+    private string StatusClass => _hub?.State == HubConnectionState.Connected ? "ok" : "warn";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _http = HttpFactory.CreateClient("api");
+        var apiUrl = Config["API_URL"] ?? Environment.GetEnvironmentVariable("API_URL") ?? "http://localhost:5180";
+
+        // Carrega estado inicial.
+        try
+        {
+            var initial = await _http.GetFromJsonAsync<List<ApprovalRequestDto>>("/approvals");
+            if (initial is not null) _pendentes.AddRange(initial);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "falha ao ler /approvals inicial");
+        }
+
+        _hub = new HubConnectionBuilder()
+            .WithUrl($"{apiUrl.TrimEnd('/')}/hub/approvals")
+            .WithAutomaticReconnect()
+            .Build();
+
+        _hub.On<ApprovalRequestDto>("ApprovalEnqueued", async r =>
+        {
+            _pendentes.Add(r);
+            await InvokeAsync(StateHasChanged);
+        });
+        _hub.On<string>("ApprovalResolved", async id =>
+        {
+            _pendentes.RemoveAll(x => x.RequestId == id);
+            await InvokeAsync(StateHasChanged);
+        });
+
+        try
+        {
+            await _hub.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "nao foi possivel conectar ao hub SignalR em {Url}", apiUrl);
+        }
+    }
+
+    private async Task Decidir(string requestId, bool approved)
+    {
+        _working = true;
+        try
+        {
+            var resp = await _http.PostAsJsonAsync($"/approvals/{requestId}/decide", new { approved, comment = (string?)null });
+            if (!resp.IsSuccessStatusCode)
+            {
+                Logger.LogWarning("falha ao decidir {Id}: {Status}", requestId, resp.StatusCode);
+            }
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_hub is not null)
+        {
+            await _hub.DisposeAsync();
+        }
+    }
+
+    private sealed record ApprovalRequestDto(
+        string RequestId,
+        string ConversationId,
+        string Agent,
+        string ToolName,
+        string ArgumentsJson,
+        DateTimeOffset EnqueuedAt);
+}
