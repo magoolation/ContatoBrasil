@@ -1,31 +1,30 @@
-# 01-tools — BillingAgent com 2 tools
+# 02-handoff — Triador + 3 especialistas
 
-Delta sobre `main`: a Api passa a hospedar um `ChatClientAgent` de verdade,
-o **BillingAgent**, construído via `chatClient.CreateAIAgent(instructions, name, description, tools)`
-do pacote `Microsoft.Agents.AI.OpenAI`. Duas tools descobertas por reflection
-(`AIFunctionFactory.Create`) dão acesso ao CRM fake: `ConsultarFatura` e `EmitirSegundaVia`.
-O WebChat continua batendo no mesmo `POST /chat/{id}` — agora a resposta vem do LLM
-com tool-calling real.
+Delta sobre `01-tools`: o endpoint `POST /chat/{id}` passa a rodar um
+**workflow de handoff** do Agent Framework (pacote `Microsoft.Agents.AI.Workflows`).
+O **triador** recebe a pergunta do cliente e pode fazer hand-off para um de três
+especialistas: **billing** (já existia), **tecnico** (diagnóstico + agendamento),
+**fidelizacao** (simulação de retenção, desconto, cancelamento). Qualquer
+especialista pode devolver para o triador.
 
 **Arquivos novos:**
-- `src/ContatoBrasil.Api/Agents/BillingAgent.cs`
-- `src/ContatoBrasil.Api/Agents/BillingPrompts.cs`
-- `src/ContatoBrasil.Api/Tools/BillingTools.cs`
-- `src/ContatoBrasil.Api/Infrastructure/ChatClientFactory.cs`
+- `src/ContatoBrasil.Api/Agents/TriadorAgent.cs` + `TriadorPrompts.cs`
+- `src/ContatoBrasil.Api/Agents/TecnicoAgent.cs` + `TecnicoPrompts.cs`
+- `src/ContatoBrasil.Api/Agents/FidelizacaoAgent.cs` + `FidelizacaoPrompts.cs`
+- `src/ContatoBrasil.Api/Tools/TecnicoTools.cs`
+- `src/ContatoBrasil.Api/Tools/FidelizacaoTools.cs`
+- `src/ContatoBrasil.Api/Workflows/AtendimentoWorkflow.cs`
 
 **Alterados:**
-- `src/ContatoBrasil.Api/ContatoBrasil.Api.csproj` — `Microsoft.Agents.AI*`, `Microsoft.Extensions.AI*`, `OpenAI`
-- `src/ContatoBrasil.Api/Program.cs` — DI de `IChatClient` + `BillingTools` + keyed `AIAgent`
-- `src/ContatoBrasil.Api/Endpoints/ChatEndpoints.cs` — `AgentThread` por conversa, `billing.RunAsync`
+- `src/ContatoBrasil.Api/ContatoBrasil.Api.csproj` — adiciona `Microsoft.Agents.AI.Workflows`
+- `src/ContatoBrasil.Api/Program.cs` — registra triador + 3 especialistas + `Workflow`
+- `src/ContatoBrasil.Api/Endpoints/ChatEndpoints.cs` — `InProcessExecution.RunStreamingAsync` + loop de `WorkflowEvent` (AgentResponseUpdateEvent / WorkflowOutputEvent)
 
-**Comportamento esperado:**
-- Prompt: _"quanto é minha fatura? meu CPF é 10000000000"_
-- O agente chama `ConsultarFatura(cpf: "10000000000")`, o fake devolve valor/vencimento e o agente responde em português.
+**Tools usadas no handoff workflow** (injetadas automaticamente pelo builder):
+- `handoff_to_billing`, `handoff_to_tecnico`, `handoff_to_fidelizacao`
+- `handoff_to_triador` (para reversão)
 
-**Como rodar:**
-```bash
-dotnet user-secrets --project src/ContatoBrasil.AppHost set "Parameters:github-token" "<PAT-com-models>"
-aspire start --apphost src/ContatoBrasil.AppHost/ContatoBrasil.AppHost.csproj
-aspire wait webchat
-# Abra o WebChat pela URL impressa por `aspire describe webchat`
-```
+**Como demonstrar:**
+1. `aspire start --apphost src/ContatoBrasil.AppHost/ContatoBrasil.AppHost.csproj`
+2. No WebChat, pergunte: _"Oi, quero cancelar meu plano"_ → Triador encaminha para Fidelização.
+3. Em seguida: _"e a fatura deste mês está quanto?"_ → Fidelização devolve pro Triador que encaminha pro Billing.

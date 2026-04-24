@@ -37,7 +37,8 @@ try {
             const b = document.querySelector('.composer button[type="submit"]');
             return b && !b.disabled;
         },
-        { timeout: 15_000 }
+        null,
+        { timeout: 30_000 }
     );
     await submit.click();
 
@@ -51,7 +52,8 @@ try {
             const last = bubbles[bubbles.length - 1];
             return last && last.querySelector('p')?.textContent?.trim().length > 0;
         },
-        { timeout: 45_000 }
+        null,
+        { timeout: 120_000 }
     );
 
     const replyText = (await botBubble.locator('p').innerText()).trim();

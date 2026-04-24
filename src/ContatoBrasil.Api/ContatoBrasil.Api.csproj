@@ -3,6 +3,13 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <UserSecretsId>contato-brasil-api</UserSecretsId>
+    <!--
+      MAAIW001: Agent Framework Workflows (CreateHandoffBuilderWith, etc.) ainda
+      está marcado como "evaluation purposes only" na 1.3. A API é o caminho
+      oficial mostrado na doc (Workflows/Orchestrations/Handoff), então
+      suprimimos o aviso que trava a compilação como erro.
+    -->
+    <NoWarn>$(NoWarn);MAAIW001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,6 +25,7 @@
     <!-- Agent Framework 1.x + Microsoft.Extensions.AI + OpenAI SDK (GitHub Models). -->
     <PackageReference Include="Microsoft.Agents.AI" />
     <PackageReference Include="Microsoft.Agents.AI.OpenAI" />
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" />
     <PackageReference Include="Microsoft.Extensions.AI" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
     <PackageReference Include="OpenAI" />
