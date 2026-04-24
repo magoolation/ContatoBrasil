@@ -1,0 +1,42 @@
+# .NET
+bin/
+obj/
+out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.vsidx
+.vs/
+.idea/
+*.DotSettings.user
+
+# Aspire / tooling
+.aspire/
+aspire-manifest.json
+*.binlog
+
+# Test results
+[Tt]est[Rr]esult*/
+coverage*.xml
+*.trx
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Secrets
+*.env
+*.env.*
+appsettings.Development.json.user
+
+# Node (caso algum projeto use)
+node_modules/
+dist/
+
+# Build artifacts
+*.log
+*.nupkg

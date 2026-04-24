@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ContatoBrasil.Mcp</AssemblyName>
+    <RootNamespace>ContatoBrasil.Mcp</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Placeholder na branch main. -->
+  <!-- Referências ao MCP SDK + Fakes entram só na branch 04-mcp. -->
+
+</Project>

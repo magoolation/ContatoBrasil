@@ -1,0 +1,54 @@
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    background: #0b1020;
+    color: #e6e8ef;
+}
+
+.page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px;
+}
+
+header .brand {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.logo {
+    background: #ff9f43;
+    color: #221300;
+    font-weight: 800;
+    padding: 10px 14px;
+    border-radius: 10px;
+    letter-spacing: 1px;
+}
+
+.title h1 { margin: 0; font-size: 20px; color: #fff; }
+.title small { color: #7f8ab0; }
+
+.empty {
+    border: 1px dashed #2a3564;
+    background: #121833;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.card {
+    background: #121833;
+    border: 1px solid #232a52;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 12px 0;
+}
+.card h3 { margin: 0 0 6px 0; color: #ff9f43; }
+.card .args { font-family: ui-monospace, Menlo, monospace; background: #0b1020; padding: 8px; border-radius: 6px; margin: 8px 0; }
+.card .actions { display: flex; gap: 8px; margin-top: 8px; }
+.card button.approve { background: #37c978; color: #08150e; font-weight: 700; border: 0; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+.card button.deny { background: #eb5656; color: #fff; font-weight: 700; border: 0; padding: 8px 16px; border-radius: 8px; cursor: pointer; }

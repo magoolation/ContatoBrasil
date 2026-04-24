@@ -1,0 +1,57 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Aspire 13.2 -->
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.2.0" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.2.0" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="13.2.0" />
+    <PackageVersion Include="Aspire.Npgsql" Version="13.2.0" />
+    <PackageVersion Include="Aspire.StackExchange.Redis" Version="13.2.0" />
+
+    <!-- Microsoft Agent Framework 1.0 GA (GA em 03-abr-2026) -->
+    <PackageVersion Include="Microsoft.Agents.AI" Version="1.2.0" />
+    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="1.2.0" />
+    <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="1.2.0" />
+
+    <!-- Microsoft.Extensions.AI -->
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="9.9.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="9.9.0-preview.1.26006.2" />
+
+    <!-- OpenAI SDK (para GitHub Models via endpoint custom) -->
+    <PackageVersion Include="OpenAI" Version="2.6.0" />
+    <PackageVersion Include="Azure.AI.OpenAI" Version="2.6.0" />
+    <PackageVersion Include="Azure.Identity" Version="1.17.0" />
+
+    <!-- Model Context Protocol 1.2 -->
+    <PackageVersion Include="ModelContextProtocol" Version="1.2.0" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="1.2.0" />
+
+    <!-- Observabilidade (alinhado com o que Aspire 13.2 arrasta) -->
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.15.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.15.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.15.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.15.0" />
+
+    <!-- Extensões padrão -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.5" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.1.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.5" />
+    <PackageVersion Include="StackExchange.Redis" Version="2.11.0" />
+
+    <!-- Testes -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.1" />
+    <PackageVersion Include="coverlet.collector" Version="6.0.2" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+    <PackageVersion Include="FluentAssertions" Version="7.0.0" />
+  </ItemGroup>
+
+</Project>

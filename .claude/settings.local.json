@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet --list-sdks)",
+      "Bash(git --version)",
+      "Bash(git config *)",
+      "Bash(aspire --version)",
+      "Bash(dotnet workload *)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:github.com)",
+      "WebSearch",
+      "WebFetch(domain:csharp.sdk.modelcontextprotocol.io)",
+      "Bash(git init *)"
+    ]
+  }
+}

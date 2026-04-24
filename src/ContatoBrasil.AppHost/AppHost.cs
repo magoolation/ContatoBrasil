@@ -1,0 +1,43 @@
+// ContatoBrasil.AppHost — Orquestrador Aspire 13.2 da central de atendimento.
+// Nesta branch (main) subimos apenas a infra + Blazor + Api (sem IA ainda).
+// As branches 01-tools / 02-handoff / 03-human-in-loop / 04-mcp acendem
+// progressivamente: tools -> handoff -> aprovação humana -> MCP.
+
+var builder = DistributedApplication.CreateBuilder(args);
+
+// -------- Infra: Postgres (histórico de conversas) + Redis (fila de aprovações) --------
+var postgres = builder.AddPostgres("pg")
+    .WithDataVolume(isReadOnly: false)
+    .WithPgAdmin();
+
+var conversas = postgres.AddDatabase("conversas");
+
+var redis = builder.AddRedis("redis")
+    .WithRedisInsight();
+
+// -------- Parâmetros de modelo (secret) --------
+// Em dev usamos GitHub Models (OpenAI-compatível); em prod trocamos por Foundry.
+// Defina com:  dotnet user-secrets set "Parameters:github-token" "<PAT>"
+var githubToken = builder.AddParameter("github-token", secret: true);
+var githubModel = builder.AddParameter("github-model", value: "gpt-4o-mini");
+var githubEndpoint = builder.AddParameter("github-endpoint", value: "https://models.inference.ai.azure.com");
+
+// -------- Api (host dos agentes) --------
+var api = builder.AddProject<Projects.ContatoBrasil_Api>("api")
+    .WithReference(conversas).WaitFor(conversas)
+    .WithReference(redis).WaitFor(redis)
+    .WithEnvironment("GITHUB_TOKEN", githubToken)
+    .WithEnvironment("GITHUB_MODEL", githubModel)
+    .WithEnvironment("GITHUB_ENDPOINT", githubEndpoint);
+
+// -------- Blazor do cliente --------
+builder.AddProject<Projects.ContatoBrasil_WebChat>("webchat")
+    .WithReference(api).WaitFor(api)
+    .WithExternalHttpEndpoints();
+
+// -------- Blazor do atendente (console de aprovações) --------
+builder.AddProject<Projects.ContatoBrasil_Atendente>("atendente")
+    .WithReference(api).WaitFor(api)
+    .WithExternalHttpEndpoints();
+
+await builder.Build().RunAsync();

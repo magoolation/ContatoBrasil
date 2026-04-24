@@ -1,0 +1,73 @@
+@page "/"
+@rendermode InteractiveServer
+@using System.Net.Http.Json
+@inject IHttpClientFactory HttpFactory
+
+<PageTitle>Chat · Contato Brasil</PageTitle>
+
+<section class="chat">
+    <div class="history" @ref="_historyDiv">
+        @foreach (var m in _messages)
+        {
+            <div class="msg @(m.FromUser ? "user" : "bot")">
+                <strong>@(m.FromUser ? "Você" : m.Author)</strong>
+                <p>@m.Text</p>
+            </div>
+        }
+        @if (_streamingPartial is not null)
+        {
+            <div class="msg bot streaming">
+                <strong>@_streamingAuthor</strong>
+                <p>@_streamingPartial</p>
+            </div>
+        }
+    </div>
+
+    <form class="composer" @onsubmit="Send" @onsubmit:preventDefault>
+        <input @bind="_input" @bind:event="oninput" placeholder="Diga como podemos ajudar..." disabled="@_sending" />
+        <button type="submit" disabled="@(_sending || string.IsNullOrWhiteSpace(_input))">Enviar</button>
+    </form>
+</section>
+
+@code {
+    private readonly string _conversationId = Guid.NewGuid().ToString("N");
+    private readonly List<ChatLine> _messages = new();
+    private string _input = string.Empty;
+    private bool _sending;
+    private string? _streamingPartial;
+    private string _streamingAuthor = "Contato Brasil";
+    private ElementReference _historyDiv;
+
+    private async Task Send()
+    {
+        var text = _input.Trim();
+        if (string.IsNullOrEmpty(text)) return;
+
+        _messages.Add(new ChatLine(true, "Você", text));
+        _input = string.Empty;
+        _sending = true;
+        StateHasChanged();
+
+        try
+        {
+            var http = HttpFactory.CreateClient("api");
+            var response = await http.PostAsJsonAsync($"/chat/{_conversationId}", new { message = text });
+            response.EnsureSuccessStatusCode();
+            var body = await response.Content.ReadFromJsonAsync<ChatReply>();
+            _messages.Add(new ChatLine(false, "Contato Brasil", body?.Reply ?? "(sem resposta)"));
+        }
+        catch (Exception ex)
+        {
+            _messages.Add(new ChatLine(false, "Sistema", $"Falha: {ex.Message}"));
+        }
+        finally
+        {
+            _sending = false;
+            _streamingPartial = null;
+            StateHasChanged();
+        }
+    }
+
+    private sealed record ChatLine(bool FromUser, string Author, string Text);
+    private sealed record ChatReply(string ConversationId, string Reply);
+}
