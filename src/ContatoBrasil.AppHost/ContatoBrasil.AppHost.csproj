@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ContatoBrasil.Api\ContatoBrasil.Api.csproj" />
+    <ProjectReference Include="..\ContatoBrasil.Mcp\ContatoBrasil.Mcp.csproj" />
     <ProjectReference Include="..\ContatoBrasil.WebChat\ContatoBrasil.WebChat.csproj" />
     <ProjectReference Include="..\ContatoBrasil.Atendente\ContatoBrasil.Atendente.csproj" />
   </ItemGroup>

@@ -1,6 +1,6 @@
-using ContatoBrasil.Api.Tools;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using ModelContextProtocol.Client;
 
 namespace ContatoBrasil.Api.Agents;
 
@@ -9,10 +9,13 @@ public static class TecnicoAgent
     public const string Name = "tecnico";
     public const string Description = "Suporte técnico: diagnóstico de conexão e agendamento de visita.";
 
-    public static AIAgent Create(IChatClient chatClient, TecnicoTools tools)
+    public static AIAgent Create(IChatClient chatClient, IEnumerable<McpClientTool> mcpTools)
     {
-        AIFunction diagnostico = AIFunctionFactory.Create(tools.DiagnosticarConexao);
-        AIFunction agendamento = AIFunctionFactory.Create(tools.AgendarTecnico);
+        // O MCP server expõe os métodos em snake_case.
+        var tools = mcpTools
+            .Where(t => t.Name is "diagnosticar_conexao" or "agendar_tecnico" or "abrir_protocolo")
+            .Cast<AIFunction>()
+            .ToArray();
 
         return new ChatClientAgent(chatClient, new ChatClientAgentOptions
         {
@@ -21,7 +24,7 @@ public static class TecnicoAgent
             ChatOptions = new ChatOptions
             {
                 Instructions = TecnicoPrompts.System,
-                Tools = [diagnostico, agendamento]
+                Tools = tools
             }
         });
     }

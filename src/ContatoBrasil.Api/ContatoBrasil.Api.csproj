@@ -29,6 +29,9 @@
     <PackageReference Include="Microsoft.Extensions.AI" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
     <PackageReference Include="OpenAI" />
+
+    <!-- Cliente MCP (04-mcp). McpClientTool herda de AIFunction. -->
+    <PackageReference Include="ModelContextProtocol" />
   </ItemGroup>
 
 </Project>

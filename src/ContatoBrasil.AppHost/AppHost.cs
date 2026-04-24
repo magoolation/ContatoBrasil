@@ -22,10 +22,17 @@ var githubToken = builder.AddParameter("github-token", secret: true);
 var githubModel = builder.AddParameter("github-model", value: "gpt-4o-mini");
 var githubEndpoint = builder.AddParameter("github-endpoint", value: "https://models.inference.ai.azure.com");
 
+// -------- MCP Server (CRM + OSS expostos via HTTP/SSE) --------
+// Mantemos só o endpoint "http" default do projeto para evitar que o proxy
+// da Aspire bloqueie o streamable-http do MCP.
+var mcp = builder.AddProject<Projects.ContatoBrasil_Mcp>("mcp");
+
 // -------- Api (host dos agentes) --------
 var api = builder.AddProject<Projects.ContatoBrasil_Api>("api")
     .WithReference(conversas).WaitFor(conversas)
     .WithReference(redis).WaitFor(redis)
+    .WithReference(mcp).WaitFor(mcp)
+    .WithEnvironment("MCP_URL", mcp.GetEndpoint("http"))
     .WithEnvironment("GITHUB_TOKEN", githubToken)
     .WithEnvironment("GITHUB_MODEL", githubModel)
     .WithEnvironment("GITHUB_ENDPOINT", githubEndpoint);

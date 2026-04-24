@@ -1,31 +1,36 @@
-# 03-human-in-loop — Aprovação humana para ações sensíveis
+# 04-mcp — MCP Server standalone + Api como cliente
 
-Delta sobre `02-handoff`: **AplicarDesconto** e **CancelarContrato** agora são
-envolvidas em `ApprovalRequiredAIFunction`. Quando o FidelizacaoAgent tenta
-executá-las, o Agent Framework pausa o workflow e emite um
-`RequestInfoEvent` cujo payload é `ToolApprovalRequestContent`. A Api
-enfileira na `ApprovalQueue`, notifica o console do atendente via SignalR
-e aguarda a decisão. O workflow só volta a andar após
-`run.SendResponseAsync(info.Request.CreateResponse(tac.CreateResponse(approved: …)))`.
+Delta sobre `03-human-in-loop`: as tools de **billing** e **técnico** deixam de ser classes
+locais no `Api` e passam a viver num servidor MCP próprio
+(`ContatoBrasil.Mcp`), exposto via HTTP/SSE. A Api conecta no MCP, lista as
+tools em runtime e as injeta diretamente nos agentes — como
+`McpClientTool` herda de `AIFunction`, não há adapter.
 
-**Arquivos novos (Api):**
-- `Humans/ApprovalModels.cs` — `ApprovalRequest`, `ApprovalDecision`
-- `Humans/ApprovalQueue.cs` — `IApprovalQueue`, `InMemoryApprovalQueue`, `ApprovalHub` (SignalR)
-- `Endpoints/ApprovalEndpoints.cs` — `GET /approvals`, `POST /approvals/{id}/decide`
+O gate de aprovação humana (branch 03) continua valendo: `AplicarDesconto`
+e `CancelarContrato` permanecem locais no `Api`, pois `ApprovalRequiredAIFunction`
+depende de execução no mesmo processo.
 
-**Arquivos novos (Atendente):**
-- `Components/Pages/Aprovacoes.razor` — cards de pendentes em tempo real
+**Arquivos novos:**
+- `src/ContatoBrasil.Mcp/ContatoBrasil.Mcp.csproj` — Web SDK + `ModelContextProtocol.AspNetCore`
+- `src/ContatoBrasil.Mcp/Program.cs` — `AddMcpServer().WithHttpTransport().WithToolsFromAssembly()`
+- `src/ContatoBrasil.Mcp/Tools/CrmMcpTools.cs` — `[McpServerToolType]` expondo as 4 tools de CRM
+- `src/ContatoBrasil.Mcp/Tools/OssMcpTools.cs` — protocolos OSS
+- `src/ContatoBrasil.Api/Infrastructure/McpToolsets.cs` — `McpClient.CreateAsync` + `HttpClientTransport` + `ListToolsAsync`
 
 **Alterados:**
-- `Agents/FidelizacaoAgent.cs` — aplicar e cancelar agora envolvidos em `ApprovalRequiredAIFunction`
-- `Agents/FidelizacaoPrompts.cs` — avisa cliente que pode haver pausa para aprovação
-- `Endpoints/ChatEndpoints.cs` — case `RequestInfoEvent` + `TryGetDataAs<ToolApprovalRequestContent>` + loop de aprovação
-- `Program.cs` — `AddSignalR`, registro da queue, `MapHub<ApprovalHub>`, CORS com credentials
-- `ContatoBrasil.Atendente.csproj` — adiciona `Microsoft.AspNetCore.SignalR.Client`
+- `src/ContatoBrasil.Api/Agents/BillingAgent.cs` — consome `McpClientTool` filtrado por nome
+- `src/ContatoBrasil.Api/Agents/TecnicoAgent.cs` — idem
+- `src/ContatoBrasil.Api/Program.cs` — remove `InMemoryOss` e `BillingTools`/`TecnicoTools` do DI; adiciona `McpToolsets`
+- `src/ContatoBrasil.AppHost/AppHost.cs` — `AddProject<Projects.ContatoBrasil_Mcp>("mcp")` com `HttpEndpoint`, Api recebe `MCP_URL`
 
-**Fluxo de demo:**
-1. Cliente: _"Quero cancelar, CPF 10000000000"_.
-2. Triador → Fidelização, que simula retenção e (se o cliente insistir) tenta `CancelarContrato`.
-3. Workflow para, aparece um card no console do Atendente.
-4. Atendente aprova → workflow destrava → cliente recebe o protocolo de cancelamento.
-5. Se atendente nega (ou timeout de 2 min), o agente recebe `approved: false` e propõe outro caminho.
+**Como validar:**
+```bash
+aspire start --apphost src/ContatoBrasil.AppHost/ContatoBrasil.AppHost.csproj
+aspire logs mcp        # deve mostrar "ConsultarFatura, EmitirSegundaVia, ..."
+aspire logs api        # "4 tools MCP descobertas: ConsultarFatura, ..."
+node scripts/e2e-webchat.mjs   # mesma pergunta de billing, agora via MCP
+```
+
+**O que permanece do 03-human-in-loop:**
+- `FidelizacaoTools` / `FidelizacaoAgent` / `ApprovalRequiredAIFunction`
+- `ApprovalQueue`, SignalR hub, console do Atendente

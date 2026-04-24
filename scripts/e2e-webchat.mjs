@@ -18,10 +18,12 @@ page.on('console', (msg) => {
 
 try {
     console.log(`> navegando para ${url}`);
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 45_000 });
 
     // A home de Chat.razor tem um <input> e um <button type=submit>.
     await page.waitForSelector('.composer input', { timeout: 10_000 });
+    // Esperar o circuit Blazor Interactive Server estabelecer.
+    await page.waitForTimeout(1_500);
     // Precisa esperar o circuito Blazor Interactive Server estabilizar antes
     // de eventos de input efetivamente mexerem o estado. O botão só deixa de
     // ser `disabled` quando o @bind do input propaga o texto para o C#.
