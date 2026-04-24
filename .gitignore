@@ -36,9 +36,10 @@ appsettings.Development.json.user
 # Claude Code workspace settings (local por máquina)
 .claude/
 
-# Node (caso algum projeto use)
+# Node (scripts Playwright)
 node_modules/
 dist/
+scripts/package-lock.json
 
 # Build artifacts
 *.log

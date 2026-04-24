@@ -1,0 +1,12 @@
+{
+  "name": "contato-brasil-scripts",
+  "private": true,
+  "type": "module",
+  "description": "E2E helpers (Playwright) para o Contato Brasil. Não faz parte do build .NET.",
+  "scripts": {
+    "e2e:webchat": "node e2e-webchat.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.59.1"
+  }
+}
